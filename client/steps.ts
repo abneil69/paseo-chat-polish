@@ -23,6 +23,7 @@ export interface Entry {
 }
 export interface Run {
   steps: Item[];
+  timestamps: Array<number | undefined>;
   /** From the end of what came before the run to the last step's latest update. */
   ms?: number;
   /** Nothing has come after the run yet: while the agent works, its next step may still join. */
@@ -159,12 +160,14 @@ export function stepRuns(list: readonly Entry[], skip: (item: Item) => boolean, 
   }
   const runs: Run[] = [];
   let run: Item[] = [];
+  let timestamps: Run["timestamps"] = [];
   let start: number | undefined;
   let end: number | undefined;
   let timed = true;
   const close = (open = false) => {
-    if (run.some((s) => s.type !== "todo")) runs.push({ steps: run, ms: timed && start !== undefined && end !== undefined ? end - start : undefined, open });
+    if (run.some((s) => s.type !== "todo")) runs.push({ steps: run, timestamps, ms: timed && start !== undefined && end !== undefined ? end - start : undefined, open });
     run = [];
+    timestamps = [];
     start = end = undefined;
     timed = true;
   };
@@ -186,6 +189,7 @@ export function stepRuns(list: readonly Entry[], skip: (item: Item) => boolean, 
       timed = start !== undefined;
     }
     run.push(item);
+    timestamps.push(at);
     if (at === undefined || (start !== undefined && at < start)) timed = false;
     if (at !== undefined) end = Math.max(end ?? at, at);
   }
@@ -360,7 +364,7 @@ function rebuild(agentId: string) {
     const head = runHead(run.steps);
     const before = oldRuns.get(head);
     runs.set(head, run);
-    if (!before || before.ms !== run.ms || before.open !== run.open || before.steps.length !== run.steps.length || before.steps.some((x, i) => x !== run.steps[i])) touch(head);
+    if (!before || before.ms !== run.ms || before.open !== run.open || before.steps.length !== run.steps.length || before.steps.some((x, i) => x !== run.steps[i] || before.timestamps[i] !== run.timestamps[i])) touch(head);
     run.steps.forEach((item, index) => {
       const key = stepKey(item)!;
       places.set(key, { head, index: key === head ? 0 : index + 1 });
@@ -504,13 +508,13 @@ export const noteShownAgent = (agentId: string) => onShown(agentId);
 export const onShownAgent = (fn: (agentId: string) => void) => void (onShown = fn);
 
 /** A run's steps as the app last saw them and its duration; a single step when the head isn't known (yet). */
-export function runOf(head: string): { steps: Array<{ item: Item; phase: Phase }>; ms?: number; open?: boolean } {
+export function runOf(head: string): { steps: Array<{ item: Item; phase: Phase; at?: number }>; ms?: number; open?: boolean } {
   const run = runs.get(head);
   if (!run) {
     const own = seen.get(head);
     return { steps: own ? [own] : [] };
   }
-  return { steps: run.steps.map((item) => seen.get(stepKey(item)!) ?? { item, phase: "complete" as const }), ms: run.ms, open: run.open };
+  return { steps: run.steps.map((item, i) => ({ ...(seen.get(stepKey(item)!) ?? { item, phase: "complete" as const }), at: run.timestamps[i] })), ms: run.ms, open: run.open };
 }
 
 export function subscribeRun(head: string, listener: () => void) {

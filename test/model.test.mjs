@@ -379,6 +379,7 @@ test("steps: runs split on replies, fold tool updates and thought chunks, skip h
   assert.deepEqual(runs.map((r) => r.steps.map(stepKey)), [["r:Let me look.", "t:a"], ["t:c"]]);
   // From the user message (1s) to the shell call's completion (5s); the second run starts when the reply's last chunk arrived (8s).
   assert.deepEqual(runs.map((r) => r.ms), [4000, 1000]);
+  assert.deepEqual(runs.map((r) => r.timestamps), [[3000, 5000], [9000]]);
   // Only the run nothing has followed yet can still grow.
   assert.deepEqual(runs.map((r) => r.open), [false, true]);
   assert.equal(stepSummary(runs[0].steps), "Thought 1 time and ran 1 command");
@@ -703,6 +704,7 @@ test("todo updates: what changed, folded into the run around them, never leading
   assert.equal(placeStep(t1, "complete").as, "none");
   assert.equal(placeStep(lone, "complete").as, "head");
   assert.deepEqual(runOf("t:a").steps.map((s) => stepKey(s.item)), [stepKey(t0), "t:a", stepKey(t1), "t:b"]);
+  assert.deepEqual(runOf("t:a").steps.map((s) => s.at), [1, 2, 3, 4]);
   assert.deepEqual(changesOfTodo(stepKey(t1)), [{ type: "completed", text: "t0" }, { type: "started", text: "t1" }]);
   assert.equal(stepSummary(runOf("t:a").steps.map((s) => s.item)), "Ran 2 commands and completed 1 task");
   stop();

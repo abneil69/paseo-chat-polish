@@ -40,6 +40,8 @@ const NO_WRAP_SCROLL = { dataSet: { cpNowrap: "" } } as object;
 // Paseo's own fallback stack when Settings → Appearance → Code font is empty.
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" });
 const ICON_SLOT = 20;
+const ROW_GAP = 8;
+const CHEVRON_SIZE = 12;
 
 /**
  * Spread on every Text in the mono font. Paseo sets its UI font on all text not inside `data-pmono`, through an
@@ -96,7 +98,7 @@ function makeStyles(c: Colors, a: HostAppearance) {
   const code = { ...mono, fontSize: a.codeSize, lineHeight: Math.round(a.codeSize * 1.5) };
   const rule = ruleColor(c);
   return StyleSheet.create({
-    row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 26, paddingVertical: 3 },
+    row: { flexDirection: "row", alignItems: "center", gap: ROW_GAP, minHeight: 26, paddingVertical: 3 },
     slot: { width: ICON_SLOT, height: 18, alignItems: "center", justifyContent: "center" },
     verb: { ...ui, color: c.foreground, fontSize: body, fontWeight: "500" },
     target: { ...ui, color: c.foregroundMuted, fontSize: body, flexShrink: 1, opacity: 0.85 },
@@ -336,7 +338,10 @@ function useSteady<T>(value: T, key: string, hold: number, active = true): T {
   return active && key !== shown.key ? shown.value : value;
 }
 
+const StepTime = createContext<string | undefined>(undefined);
+
 function Row(p: RowProps) {
+  const time = useContext(StepTime);
   const s = useStyles(p.theme);
   const [hovered, setHovered] = useState(false);
   const swap = useSwap(`${p.verb}\n${p.target ?? ""}`, !!p.swap);
@@ -390,14 +395,19 @@ function Row(p: RowProps) {
           </Text>
         ) : null}
       </Animated.View>
-      {p.meta ? <Text numberOfLines={1} style={[s.meta, p.metaColor ? { color: p.metaColor } : null]}>{p.meta}</Text> : <View style={{ flex: 1 }} />}
+      {p.meta || time ? (
+        <Text numberOfLines={1} style={s.meta}>
+          {p.metaColor ? <Text style={{ color: p.metaColor }}>{p.meta}</Text> : p.meta}
+          {p.meta && time ? " · " : ""}{time}
+        </Text>
+      ) : <View style={{ flex: 1 }} />}
       {p.onToggle ? (
         <Animated.View
-          style={{ opacity: chevronOpacity, transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) }] }}
+          style={{ width: CHEVRON_SIZE, opacity: chevronOpacity, transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) }] }}
         >
-          <Icon name="ChevronRight" size={12} color={c.foregroundMuted} />
+          <Icon name="ChevronRight" size={CHEVRON_SIZE} color={c.foregroundMuted} />
         </Animated.View>
-      ) : null}
+      ) : time ? <View style={{ width: CHEVRON_SIZE }} /> : null}
     </Pressable>
   );
 }
@@ -633,10 +643,12 @@ export function StepsItem(props: PluginTimelineItemProps<z.output<typeof stepsSc
   return <MergedSteps {...props} steps={steps} ms={ms} growing={!!tail && working} />;
 }
 
+const stepClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
 /** The merged row. Done, it says what the run did and how long it took; working, it names the step in progress; a failed step turns
  * the icon red. Open, it lists the steps as their own rows. A lone step renders as itself. The dashboard preview draws it from samples. */
 export function MergedSteps(
-  props: PluginTimelineItemProps<unknown> & { steps: Array<{ item: AgentTimelineItem; phase: "streaming" | "complete" }>; ms?: number; growing: boolean; defaultOpen?: boolean },
+  props: PluginTimelineItemProps<unknown> & { steps: Array<{ item: AgentTimelineItem; phase: "streaming" | "complete"; at?: number }>; ms?: number; growing: boolean; defaultOpen?: boolean },
 ) {
   const { item, theme, layout, steps, ms, growing, defaultOpen } = props;
   const [toggled, toggle] = useDisclosure(false);
@@ -647,7 +659,7 @@ export function MergedSteps(
   const { colors: c, stepNormalIcon } = useStatusColors(theme);
   const tailCount = Math.max(0, mergeLines - 1);
   // Inside the open list steps sit flush; a run of one stands in the timeline like any row.
-  const step = ({ item: step, phase }: (typeof steps)[number], nested = true) =>
+  const renderContent = ({ item: step, phase }: (typeof steps)[number], nested: boolean) =>
     step.type === "tool_call" ? (
       <ToolItem key={stepKey(step)} {...props} nested={nested} item={{ ...item, data: toolData(step, lang) }} />
     ) : step.type === "reasoning" ? (
@@ -661,6 +673,21 @@ export function MergedSteps(
         <ReplyStep key={stepKey(step)} theme={theme} text={step.text} />
       )
     ) : null;
+  const styles = useStyles(theme);
+  const step = (entry: (typeof steps)[number], nested = true) => {
+    const time = entry.at === undefined ? undefined : stepClock.format(entry.at);
+    const content = renderContent(entry, nested);
+    if (entry.item.type !== "assistant_message") {
+      return <StepTime.Provider key={stepKey(entry.item)} value={time}>{content}</StepTime.Provider>;
+    }
+
+    return (
+      <View key={stepKey(entry.item)} style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        <View style={{ flex: 1, minWidth: 0 }}>{content}</View>
+        {time ? <Text numberOfLines={1} style={[styles.meta, { marginLeft: ROW_GAP, marginRight: ROW_GAP + CHEVRON_SIZE, paddingTop: 3 }]}>{time}</Text> : null}
+      </View>
+    );
+  };
   // The step in progress, or between steps of a run the agent is still adding to, the one just done (not the summary, which would flash).
   const live = steps.findLast((s) => s.phase === "streaming" || (s.item.type === "tool_call" && s.item.status === "running")) ?? (growing ? steps.at(-1) : undefined);
   const change = live?.item.type === "todo" ? changesOfTodo(stepKey(live.item)!).at(-1) : undefined;
