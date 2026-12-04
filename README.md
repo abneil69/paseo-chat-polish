@@ -49,14 +49,14 @@ The Theme page previews code too. The Code tab draws the same rows the chat uses
 
 ## Install
 
-Requires Paseo 0.18.2 or later, with Node.js 20.9+ and npm available on the **daemon host**. For a remote host, install prerequisites there. Paseo prepares the locked dependencies and image thumbnail support automatically.
+Requires Paseo 0.19.0 or later, with Node.js 20.9+ and npm available on the **daemon host**. For a remote host, install prerequisites there. Paseo prepares the locked dependencies and image thumbnail support automatically.
 
 ### Install this fork with an AI assistant
 
 Copy this prompt into an AI assistant with terminal access to your Paseo daemon host:
 
 ```text
-Install my Chat Polish fork on the Paseo daemon host. Check that Paseo 0.18.2 or later, Node.js 20.9 or later, and npm are available.
+Install my Chat Polish fork on the Paseo daemon host. Check that Paseo 0.19.0 or later, Node.js 20.9 or later, and npm are available.
 Check existing installations with `paseo plugin ls --json`. If paseo-chat-polish is already installed from a different source, ask before replacing it and preserve its settings.
 Install with `paseo plugin add git:abneil69/paseo-chat-polish`. If plugin support is off, tell me how to enable it in Settings → Plugins.
 Verify with `paseo plugin ls paseo-chat-polish --json` and report the installed source and whether the plugin is enabled and running.
