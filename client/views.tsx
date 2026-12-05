@@ -107,7 +107,7 @@ function makeStyles(c: Colors, a: HostAppearance) {
     detail: { paddingLeft: INDENT, paddingTop: 2, marginTop: 6 },
     ruled: { paddingLeft: 18, borderLeftWidth: 1, borderLeftColor: rule, gap: 4, paddingVertical: 2 },
     block: { borderRadius: 8, backgroundColor: sunken(c.surface0), borderWidth: 1, borderColor: rule, overflow: "hidden" },
-    blockHead: { flexDirection: "row", alignItems: "baseline", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: rule },
+    blockHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 4, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: rule },
     blockBody: { paddingHorizontal: 12, paddingVertical: 9 },
     code: { ...code, color: c.foreground },
     gutter: { ...code, color: c.foregroundMuted, opacity: 0.6, textAlign: "right", fontVariant: ["tabular-nums"], flexShrink: 0 },
@@ -483,8 +483,12 @@ function ToolDetail({ data, theme }: { data: NonNullable<ToolData["detail"]>; th
           {data.command ? (
             <View style={[s.blockHead, !data.text && { borderBottomWidth: 0 }]}>
               <Text {...PMONO} style={[s.code, { color: c.foregroundMuted, fontSize: s.code.fontSize + 0.5 }]}>$</Text>
-              <CodeLine text={data.command} theme={theme} shell style={[s.code, { flex: 1, fontSize: s.code.fontSize + 0.5 }]} />
-              {data.cwd ? <Text {...PMONO} style={[s.code, { color: c.foregroundMuted, fontSize: s.code.fontSize - 0.5 }]}>{data.cwd.split("/").pop()}</Text> : null}
+              <CodeLine text={data.command} theme={theme} shell style={[s.code, { flexBasis: "50%", flexGrow: 1, minWidth: 0, fontSize: s.code.fontSize + 0.5 }]} />
+              {data.cwd ? (
+                <Text {...PMONO} style={[s.code, { maxWidth: "100%", marginLeft: "auto", textAlign: "right", color: c.foregroundMuted, fontSize: s.code.fontSize - 0.5 }]}>
+                  {data.cwd.split("/").pop()}
+                </Text>
+              ) : null}
             </View>
           ) : null}
           {data.text ? (
