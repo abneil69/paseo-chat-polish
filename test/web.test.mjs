@@ -449,7 +449,7 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
       if (request.url === "/hold") { held = response; return; }
       if (request.url === "/done") { held?.end(); response.end(); return; }
       if (request.url === "/bundle.js") { response.end(bundle); return; }
-      response.setHeader("Content-Type", "text/html"); response.end(html);
+      response.setHeader("Content-Type", "text/html; charset=utf-8"); response.end(html);
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const result = await promisify(execFile)(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--disable-background-networking", `--user-data-dir=${join(temp, "chrome")}`, "--dump-dom", `http://127.0.0.1:${server.address().port}`], { encoding: "utf8", timeout: 20000, maxBuffer: 8 * 1024 * 1024 });

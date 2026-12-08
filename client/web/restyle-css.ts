@@ -305,6 +305,9 @@ ${PLAN} > button:first-child { padding: 12px 16px !important; border-bottom: 1px
 ${PLAN} > div:nth-child(2) { padding: 14px 16px !important; }
 ${PLAN} > div:last-child { padding: 10px 16px 12px !important; border-top: 1px solid var(--cp-rule) !important; }
 
+/* Leave room for the hover preview inside the scrolling rail. Only its tick slots receive pointer events. */
+[data-testid="chat-outline-rail"] { width: min(100%, 332px) !important; align-items: flex-start !important; justify-content: safe center !important; padding-block: 24px; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: none; pointer-events: none; }
+[data-testid="chat-outline-rail"] > div { flex: 0 0 24px !important; pointer-events: auto; }
 [data-testid^="chat-outline-tick-"][aria-selected="true"] > div { background-color: var(--cp-accent) !important; }
 [data-testid="chat-outline-preview"] { background-color: var(--cp-raised) !important; border-radius: 12px !important; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important; }
 [data-cp-part="outline-preview"] * { font-size: 13px !important; }
@@ -427,6 +430,9 @@ export const NATIVE_CSS = `
 @supports (corner-shape: squircle) { [data-cp-set="card"] { border-radius: 28px !important; corner-shape: squircle; } }
 /* Paseo's keyboard focus ring is its brand green on every theme; follow the theme's accent instead. */
 :focus-visible { outline-color: var(--cp-accent, var(--colors-accent)) !important; }
+:is([data-testid="sidebar-display-preferences-menu"], [data-testid^="chat-outline-tick-"]):focus-visible { outline: 2px solid color-mix(in srgb, var(--colors-ring, var(--cp-accent)) 70%, var(--cp-fg)) !important; outline-offset: -2px; }
+/* Shade the letter tile without tinting uploaded project images. */
+:is([data-testid="project-icon-only"], [data-testid^="sidebar-row-project-icon-"], [data-testid^="project-status-indicator-"]) div[dir="auto"]:only-child { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background-color: rgb(0 0 0 / 16%); }
 ${ROW_HEAD} > button { padding: 2px 8px 2px 12px !important; }
 ${ROW_ICON} { width: 20px !important; height: 20px !important; margin-right: 8px !important; }
 ${ROW_ICON} svg { width: 15px !important; height: 15px !important; }

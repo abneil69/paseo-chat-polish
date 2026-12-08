@@ -89,7 +89,7 @@ export function Badge({ theme, label, icon, tone }: { theme: PluginTheme; label:
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: tone ? 0 : 1, borderColor: ruleColor(c), backgroundColor: tone ? alpha(tone, 0.14) : undefined }}>
       {icon ? <Icon name={icon} size={10} color={tone ?? c.foregroundMuted} /> : tone ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: tone }} /> : null}
-      <Text style={[s.small, { fontSize: 11, lineHeight: 14, color: tone ?? c.foregroundMuted }]}>{label}</Text>
+      <Text style={[s.small, { fontSize: 11, lineHeight: 14, color: tone ? c.foreground : c.foregroundMuted }]}>{label}</Text>
     </View>
   );
 }
