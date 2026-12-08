@@ -57,7 +57,7 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
           const exports = modules[name] = {};
           // "./dom" from "web/parts" is "web/dom"; "../css-guard" is "css-guard".
           const resolve = (id) => id.replace(/\\.ts$/, '').split('/').reduce((path, part) => part === '..' ? path.slice(0, -1) : part === '.' ? path : [...path, part], name.split('/').slice(0, -1)).join('/');
-          new Function('exports', 'require', sources[name])(exports, (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : id === 'react' ? { useSyncExternalStore() {} } : load(resolve(id)));
+          new Function('exports', 'require', sources[name])(exports, (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : id === '@getpaseo/plugin/client/ui' ? { copyText: (text) => window.copyText(text) } : id === 'react' ? { useSyncExternalStore() {} } : load(resolve(id)));
           return exports;
         }
         (async () => {
@@ -123,7 +123,14 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
           const restyle = web.restyleNative(() => true); const clamp = web.clampUserMessages(() => true);
           window.__r = (id) => (id === 4021 ? { AttachmentLightbox: function Lightbox() {} } : {});
           checks.paseoLightboxFromBundle = (await web.loadPaseoLightbox())?.name === 'Lightbox';
-          checks.mermaidDocFromBundle = (await web.loadMermaidDoc()) === new TextDecoder().decode(Uint8Array.from(atob("${Buffer.from(mermaidDoc).toString("base64")}"), (ch) => ch.charCodeAt(0)));
+          // A diagram frame's fiber chain up to Paseo's mermaid host, whose render model is its second hook.
+          const fiber = (model, parent) => ({ memoizedState: model && { memoizedState: false, next: { memoizedState: model, next: null } }, return: parent });
+          const frameOf = (model) => ({ ['__reactFiber$t']: fiber(null, fiber(null, fiber(model, null))) });
+          const model = { revision: 3, source: 'flowchart LR\\n  A --> B\\n', colorScheme: 'dark', status: 'rendered' };
+          const mermaid = load('web/mermaid');
+          checks.paseoRequestFromHost = JSON.stringify(mermaid.paseoRequest(frameOf(model))) === JSON.stringify({ type: 'render', revision: 3, source: model.source, colorScheme: 'dark', interactive: false })
+            && mermaid.paseoRequest(frameOf({ ...model, status: 'rejected' })) === undefined && mermaid.paseoRequest({}) === undefined;
+          checks.mermaidDocFromBundle =(await web.loadMermaidDoc()) === new TextDecoder().decode(Uint8Array.from(atob("${Buffer.from(mermaidDoc).toString("base64")}"), (ch) => ch.charCodeAt(0)));
           await wait(); checks.observerSettles = !capped;
           // Paseo 0.14 wraps a prompt's rows and text in a message preview that clamps long prompts itself.
           const shapes = document.createElement('section');
@@ -420,6 +427,19 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
             && !document.documentElement.hasAttribute('data-cp-rainbow-folders')
             && !rfAlpha.hasAttribute('data-cp-rainbow');
           rfBox.remove();
+          // Selection copy: a copy the browser refuses (Text: copyText rejects; Markdown: execCommand false) says so and keeps the menu.
+          const uncopy = load('web/selection-copy').selectionCopyMenu(() => true);
+          const range = document.createRange(); range.selectNodeContents(document.querySelector('[data-testid="assistant-message"] p'));
+          getSelection().removeAllRanges(); getSelection().addRange(range);
+          document.dispatchEvent(new MouseEvent('mouseup')); await wait();
+          const copyMenu = document.querySelector('[data-cp-select]'); const [textButton, mdButton] = copyMenu.querySelectorAll('button');
+          const lead = () => copyMenu.querySelector('span').textContent; const exec = document.execCommand; const copied = [];
+          window.copyText = async () => { throw new Error('denied'); }; textButton.click(); await wait(0); const textDenied = lead();
+          document.execCommand = () => false; mdButton.click(); await wait(0); const mdFalse = lead();
+          window.copyText = async (text) => void copied.push(text); textButton.click(); await wait(0); const textOk = lead();
+          document.execCommand = exec;
+          checks.selectionCopyFailure = textDenied === 'Copy failed. Try again.' && mdFalse === textDenied && textOk === 'Copied' && copied[0] === 'Text' && copyMenu.isConnected;
+          uncopy(); getSelection().removeAllRanges();
           document.title = JSON.stringify({ checks, errors });
         })().catch((error) => { document.title = JSON.stringify({ error: error.stack, checks }); }).finally(() => fetch('/done'));
       </script></body></html>`;
@@ -439,7 +459,7 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
     assert.equal(report.error, undefined, report.error);
     assert.deepEqual(report.errors, []);
     for (const [check, passed] of Object.entries(report.checks)) assert.equal(passed, true, check);
-    assert.equal(Object.keys(report.checks).length, 63);
+    assert.equal(Object.keys(report.checks).length, 65);
   } finally {
     server?.closeAllConnections(); server?.close();
     rmSync(temp, { recursive: true, force: true });

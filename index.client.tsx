@@ -218,6 +218,8 @@ export default function contribute(client: PluginClientContext) {
           if (kind && currentPrefs().hidden.includes(kind)) return { items: [] };
           // Like Paseo: the approval card shows a pending plan, so the call itself stays out of the chat until resolved.
           if (item.name === "ExitPlanMode" || (item.name === "plan_approval" && item.status === "running")) return { items: [] };
+          // Pending interactive tools (omp `ask`) render their decision form in Paseo's native tool row — leave them native until resolved, or the form is lost ("Waiting for output…" forever).
+          if (item.name === "ask" && item.status === "running") return undefined;
           if (item.detail.type === "plan") return one("plan", { text: item.detail.text, phase });
           const merged = stepRow(item, phase);
           if (merged) return merged;
@@ -426,7 +428,7 @@ export default function contribute(client: PluginClientContext) {
   const addToggles = () => {
     removeToggles.forEach((r) => void r());
     removeToggles = toggles(currentPrefs()).map(([id, title, icon, change]) =>
-      client.addCommandCenterItem({ id: `toggle-${id}`, title: t("command.prefix", { action: title }), icon, keywords: ["chat polish", "toggle"], context: "global", onSelect: () => savePrefs({ ...currentPrefs(), ...change }) }),
+      client.addCommandCenterItem({ id: `toggle-${id}`, title: t("command.prefix", { action: title }), icon, keywords: ["chat polish", "toggle"], context: "global", onSelect: () => void savePrefs({ ...currentPrefs(), ...change }).then((ok) => ok || toast()?.error(t("toast.prefsSaveFailed"))) }),
     );
   };
   addToggles();

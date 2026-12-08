@@ -37,8 +37,9 @@ test("edit: full-file ACP oldString/newString without unifiedDiff computes real 
       { sign: "+", text: "line 301.5 inserted" },
     ],
   );
-  // Surrounding 3 context lines on each side, not 649 unchanged lines.
-  assert.equal(single.detail.lines.length, 9);
+  // Three context lines on each side, with a gap marker for each folded end.
+  assert.deepEqual(single.detail.lines.map((l, i) => l.gap ? i : -1).filter((i) => i >= 0), [0, 10]);
+  assert.equal(single.detail.lines.filter((l) => !l.gap).length, 9);
 
   // Two separate hunks far apart in the same file still only count the real changed lines.
   const editedTwo = [...base];
@@ -47,7 +48,8 @@ test("edit: full-file ACP oldString/newString without unifiedDiff computes real 
   const multi = toolData(tool({ type: "edit", filePath: "/repo/app.ts", oldString: base.join("\n"), newString: editedTwo.join("\n") }));
   assert.equal(multi.meta, "+2 −2");
   assert.equal(multi.detail.lines.filter((l) => l.sign !== " ").length, 4);
-  assert.ok(multi.detail.lines.length <= 16);
+  assert.equal(multi.detail.lines.filter((l) => l.gap).length, 3);
+  assert.equal(multi.detail.lines.filter((l) => !l.gap).length, 16);
 
   // Identical old/new produces no diff.
   const same = toolData(tool({ type: "edit", filePath: "/repo/noop.ts", oldString: base.join("\n"), newString: base.join("\n") }));
