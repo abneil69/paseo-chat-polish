@@ -4,6 +4,7 @@ import { copyText, useToast, type ToastApi } from "@getpaseo/plugin/client/ui";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useEffect } from "react";
 import { Dimensions, Platform, View } from "react-native";
+import { SessionFilter, SessionFilterButton } from "./client/session-filter";
 import { Dashboard } from "./client/dashboard";
 import { clearImageCache } from "./client/images";
 import { sidebarIcon } from "./client/mark";
@@ -46,10 +47,15 @@ function SettingsDashboard(props: PluginSurfaceProps) {
   return <Dashboard {...props} layout={{ ...props.layout, compact: true }} params={{}} />;
 }
 
-function DashboardItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
+function DashboardItem({ currentScreen, openScreen, theme }: PluginSidebarItemProps) {
   return (
     <>
-      <SidebarRow icon={sidebarIcon} active={currentScreen?.screenId === "dashboard"} onPress={() => openScreen({ screenId: "dashboard" })} />
+      <SidebarRow
+        icon={sidebarIcon}
+        active={currentScreen?.screenId === "dashboard"}
+        onPress={() => openScreen({ screenId: "dashboard" })}
+        trailing={<SessionFilterButton theme={theme} active={currentScreen?.screenId === "sessions"} onPress={() => openScreen({ screenId: "sessions" })} />}
+      />
       {/* Mounted with this row (not while the sidebar is hidden), so it can show the viewer for image stacks in replies Paseo draws itself. */}
       <StackViewerHost />
     </>
@@ -448,6 +454,7 @@ export default function contribute(client: PluginClientContext) {
   const unsubscribeToggles = subscribePrefs(addToggles);
 
   client.addScreen({ id: "dashboard", title: "Chat Polish", Component: Dashboard });
+  client.addScreen({ id: "sessions", title: () => t("sessions.title"), Component: SessionFilter });
   // The cog on Chat Polish in Settings → Plugins (Paseo 0.16) opens the same dashboard there.
   client.addSettingsScreen({ id: "dashboard", title: "Chat Polish", icon: sidebarIcon, Component: SettingsDashboard });
   client.addSidebarHeaderItem({ id: "dashboard", title: "Chat Polish", Component: DashboardItem });

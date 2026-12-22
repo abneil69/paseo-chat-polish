@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { filterSessions, readSessionFilters, readSessions, saveSessionFilters } from "../client/sessions.ts";
 import { errorText, hideableKind, imageData, noticeData, toolData, toolSchema } from "../client/model.ts";
 
 const tool = (detail, extra = {}) => ({ type: "tool_call", callId: "1", name: "Bash", status: "completed", error: null, detail, ...extra });
@@ -802,4 +803,83 @@ test("your messages' fill: Paseo's derived surface3 unless the theme sets surfac
   assert.equal(toContribution(set).colors.surface3, "#383f4c");
   assert.equal(bubbleColor(set), "#383f4c");
   assert.throws(() => themeSchema.parse({ surface3: "red" }));
+});
+
+test("session filters remember each host, reset to unarchived and tolerate unavailable storage", (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  });
+  const store = new Map();
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: (key) => store.delete(key),
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+
+  const defaults = { query: "", provider: "*", model: "*", project: "*", status: "active" };
+  const saved = { query: "build", provider: "codex", model: "", project: "", status: "archived" };
+  store.set("chat-polish.sessionFilters.one", JSON.stringify(saved));
+  assert.deepEqual(readSessionFilters("one"), saved);
+  assert.deepEqual(readSessionFilters("two"), defaults);
+  saveSessionFilters("two", { ...saved, status: "all" });
+  assert.equal(JSON.parse(store.get("chat-polish.sessionFilters.two")).status, "all");
+  saveSessionFilters("one", null);
+  assert.equal(store.has("chat-polish.sessionFilters.one"), false);
+  assert.deepEqual(readSessionFilters("one"), defaults);
+
+  for (const raw of ["{", "null", JSON.stringify({ ...saved, status: "bad" })]) {
+    store.set("chat-polish.sessionFilters.one", raw);
+    assert.deepEqual(readSessionFilters("one"), defaults);
+  }
+
+  storage.setItem = () => { throw new Error("quota exceeded"); };
+  saveSessionFilters("two", saved);
+  assert.deepEqual(readSessionFilters("two"), saved);
+  saveSessionFilters("two", null);
+  assert.deepEqual(readSessionFilters("two"), defaults);
+
+  delete globalThis.localStorage;
+  saveSessionFilters("native", saved);
+  assert.deepEqual(readSessionFilters("native"), saved);
+  saveSessionFilters("native", null);
+  assert.deepEqual(readSessionFilters("native"), defaults);
+});
+
+test("session filters cover the full directory, including projectless archived sessions", async () => {
+  const agent = { id: "first", provider: "codex", model: "default", runtimeInfo: { model: "runtime" }, title: "Fix Build", updatedAt: "2026-01-01" };
+  const project = { projectKey: "a", projectName: "Project" };
+  const sessions = await readSessions({
+    async list({ filter, page }) {
+      assert.deepEqual(filter, { includeArchived: true, includeBackground: true });
+      if (!page.cursor) return { entries: [{ agent, project }], pageInfo: { nextCursor: "next" } };
+      assert.equal(page.cursor, "next");
+      return {
+        entries: [
+          { agent: { ...agent, id: "other", provider: "opencode", model: "org/model", runtimeInfo: null, title: null }, project: { ...project, projectKey: "b" } },
+          { agent: { ...agent, id: "old", archivedAt: "2026-02-03", updatedAt: "2026-02-02" }, project: null },
+        ],
+        pageInfo: { nextCursor: null },
+      };
+    },
+  });
+
+  assert.equal(sessions[0].id, "old");
+  const filtered = filterSessions(sessions, "  BUILD ", "codex", "runtime", "*", "archived");
+  assert.deepEqual(filtered.counts, { all: 2, active: 1, archived: 1 });
+  assert.deepEqual(filtered.rows.map((row) => row.id), ["old"]);
+  assert.equal(filterSessions(sessions, "", "*", "*", "", "all").rows[0].id, "old");
+  assert.equal(filterSessions(sessions, "", "*", "org/model", "b", "active").rows[0].title, "other");
+  assert.equal(filterSessions(sessions, "", "*", "org/model", "a", "all").rows.length, 0);
+});
+
+test("a failed page rejects the session list instead of showing partial counts", async () => {
+  await assert.rejects(readSessions({
+    async list({ page }) {
+      if (page.cursor) throw new Error("offline");
+      return { entries: [], pageInfo: { nextCursor: "next" } };
+    },
+  }), /offline/);
 });
