@@ -19,6 +19,8 @@ test("DOM restyling, accordion transitions, and bottom following stay stable", {
     // client/i18n has no locale source here, so the web modules word their strings in English. shared/i18n has no imports.
     sources["shared/user-markdown"] = ts.transpileModule(readFileSync(new URL("../shared/user-markdown.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     sources["shared/i18n"] = ts.transpileModule(readFileSync(new URL("../shared/i18n.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    // Paseo 0.20 keeps mermaid in a lazy chunk the main bundle names (its script tag is gone by then).
+    const CHUNK = "html-2ccf022504f47c8fa8029b3c30d8d4fc.js";
     // Paseo's bundle exports its mermaid document as a minified string literal, with JS-only escapes like \xHH.
     const bundle = String.raw`Object.defineProperty(a,"mermaidRuntimeHtml",{get:function(){return o}});const o='<!doctype html>\n<p class="x" title=\'y\'>\x3c!-- __PASEO_MERMAID_RUNTIME_RECEIVE__ \\x41 \u0041 \u{1F600} \v \/ --\x3e</p>';
 __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),e.AttachmentLightbox=function(h){const u={a:{b:1}},x=[1,2];return null};var t=r(d[0])},4021,[1008,472]);`;
@@ -293,6 +295,17 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
           load('web/window').tagWindow([toggles]);
           checks.titlebarSlotTagged = document.getElementById('tbSlot').getAttribute('data-cp-win') === 'titlebar' && !document.getElementById('tbOpen').hasAttribute('data-cp-win') && !toggles.hasAttribute('data-cp-win');
           toggles.remove();
+          // New workspace has no deck wrapper. A hidden workspace header can still precede it.
+          deck.hidden = true;
+          const newWorkspace = document.createElement('div');
+          newWorkspace.innerHTML = '<div data-testid="sidebar-close" style="position:fixed;top:10px;height:20px"></div>'
+            + '<div data-testid="new-workspace-header"><div style="position:fixed;top:16px;height:20px;box-sizing:border-box;border-bottom:1px solid red">New workspace</div></div>';
+          document.body.appendChild(newWorkspace);
+          load('web/window').tagWindow([newWorkspace]);
+          checks.newWorkspaceFrame = newWorkspace.getAttribute('data-cp-win') === 'panel' && !!newWorkspace.querySelector('[data-cp-win="header"]');
+          await wait(350); // tagWindow measures again after the navigation settles.
+          checks.visibleHeaderAlignment = document.documentElement.style.getPropertyValue('--cp-w-btn-shift') === '6px';
+          newWorkspace.remove();
           deck.remove(); document.documentElement.removeAttribute('data-cp-rt-window'); await wait();
           clamp(); restyle();
           const unstyle = web.stylePluginViews();
@@ -448,7 +461,10 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
     server = createServer((request, response) => {
       if (request.url === "/hold") { held = response; return; }
       if (request.url === "/done") { held?.end(); response.end(); return; }
-      if (request.url === "/bundle.js") { response.end(bundle); return; }
+      // The bundle's first line (mermaid) is served from the chunk; the main bundle keeps the rest and names the chunk.
+      const [mermaidPart, ...appPart] = bundle.split("\n");
+      if (request.url === "/bundle.js") { response.end([`e.loadAsync("/_expo/static/js/web/${CHUNK}");`, ...appPart].join("\n")); return; }
+      if (request.url === `/_expo/static/js/web/${CHUNK}`) { response.end(mermaidPart); return; }
       response.setHeader("Content-Type", "text/html; charset=utf-8"); response.end(html);
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -459,7 +475,7 @@ __d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{v
     assert.equal(report.error, undefined, report.error);
     assert.deepEqual(report.errors, []);
     for (const [check, passed] of Object.entries(report.checks)) assert.equal(passed, true, check);
-    assert.equal(Object.keys(report.checks).length, 65);
+    assert.equal(Object.keys(report.checks).length, 67);
   } finally {
     server?.closeAllConnections(); server?.close();
     rmSync(temp, { recursive: true, force: true });

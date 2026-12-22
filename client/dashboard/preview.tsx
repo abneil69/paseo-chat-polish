@@ -3,7 +3,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { onAccent, PASEO_STATUS_COLORS, type ThemeDraft } from "../../shared/theme";
+import { bubbleColor, onAccent, PASEO_STATUS_COLORS, type ThemeDraft } from "../../shared/theme";
 import type { Prefs } from "../../shared/timeline";
 import { useLanguage, useT } from "../i18n";
 import { Icon } from "../icons";
@@ -174,7 +174,7 @@ function resolvePreviewExtra(d: ThemeDraft) {
     sidebar,
     sidebarHover: d.sidebarHover || mix(sidebar, c.foreground, dark ? 0.06 : 0.05),
     sidebarSelected: d.sidebarSelected || mix(sidebar, c.foreground, dark ? 0.12 : 0.1),
-    surface3: d.surface3 || mix(c.background, c.foreground, dark ? 0.11 : 0.08),
+    surface3: bubbleColor(d),
     surface4: d.surface4 || mix(c.background, c.foreground, dark ? 0.2 : 0.15),
     foregroundExtraMuted: d.foregroundExtraMuted || mix(c.mutedForeground, c.background, 0.35),
     ring: c.ring,

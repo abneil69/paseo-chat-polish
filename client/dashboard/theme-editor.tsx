@@ -4,7 +4,7 @@ import { TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { MessageKey } from "../../shared/i18n";
-import { contrast, extractDraft, isHex, makeCustomId, matchingPreset, nextCustomName, OVERRIDE_TOKENS, PASEO_STATUS_COLORS, PLUGIN_COLOR_TOKENS, PRESETS, presetToDraft, THEME_CATALOG_PREFIX, type AnyToken, type OverrideToken, type PluginColorToken, type SavedTheme, type ThemeDraft, type ThemeSettings, type Token } from "../../shared/theme";
+import { bubbleColor, contrast, extractDraft, isHex, makeCustomId, matchingPreset, nextCustomName, OVERRIDE_TOKENS, PASEO_STATUS_COLORS, PLUGIN_COLOR_TOKENS, PRESETS, presetToDraft, THEME_CATALOG_PREFIX, type AnyToken, type OverrideToken, type PluginColorToken, type SavedTheme, type ThemeDraft, type ThemeSettings, type Token } from "../../shared/theme";
 import { PLAIN_SYNTAX, SYNTAX_THEMES } from "../highlight";
 import { useT } from "../i18n";
 import { Icon } from "../icons";
@@ -37,8 +37,9 @@ const fallbackColor = (d: ThemeDraft, k: OptionalToken) => {
       return d.appearance === "light" ? d.colors.control : d.colors.background;
     case "sidebarHover":
       return d.colors.raised;
-    case "sidebarSelected":
     case "surface3":
+      return bubbleColor(d);
+    case "sidebarSelected":
     case "surface4":
       return d.colors.control;
     case "foregroundExtraMuted":

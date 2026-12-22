@@ -12,6 +12,7 @@ export { loadPaseoLightbox, type PaseoLightbox } from "./web/lightbox";
 export { setRailProviders, type RailProvider } from "./web/model-picker";
 export { stylePluginViews } from "./web/plugin-views";
 export { bindComposerLists } from "./web/composer-lists";
+export { inOpenedTurn } from "./web/parts";
 export { bindPromptKeys, followExpansionAtBottom, jumpToPrompt } from "./web/prompts";
 export { followThemeColors, restyleNative } from "./web/restyle";
 export { tagWindow } from "./web/window";

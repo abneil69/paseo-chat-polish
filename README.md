@@ -11,7 +11,7 @@ This is a personal fork of [Hieu Le’s Chat Polish](https://github.com/lthieu96
 - **Tool calls as single rows.** An icon, a verb that shows the state (Running, Ran), the command or file, and a short detail. Open a row for its diff, output or raw input and output. Failed calls keep their red status and follow the same row strength as other calls; hover or open a row to brighten it.
 - **Diff wrapping.** Long diff lines scroll horizontally by default. Enable **Wrap diff lines** under **Tool calls** in the dashboard to wrap them to the available width.
 - **Steps merged between replies.** The thoughts and tool calls before an answer fold into one row, such as "Edited 1 file and ran 1 command", which opens to each step. Each step shows its latest timeline update at the right in local time (HH:MM:SS) when available.
-- **Themes.** Pick one of Paseo's built-in themes or a Chat Polish one (Mariana, Ivory, Parchment, macOS, Iris, Delta, Dusk), or edit the colors with contrast checks. macOS is a soft light theme on white, in Apple's system greys and blue. Fonts and sizes are set from the same page, and so is letter spacing (interface text and code apart, from −5% to +10% of the font size), which Paseo's settings don't offer (desktop and web).
+- **Themes.** Pick one of Paseo's built-in themes or a Chat Polish one (Mariana, Ivory, Parchment, macOS, Iris, Delta, Dusk), or edit the colors with contrast checks. Under **Optional overrides**, set `surface3` to change the fill of your messages, chips and secondary buttons. Leave it empty to preview Paseo’s automatic color. macOS is a soft light theme on white, in Apple's system greys and blue. Fonts and sizes are set from the same page, and so is letter spacing (interface text and code apart, from −5% to +10% of the font size), which Paseo's settings don't offer (desktop and web).
 - **Window.** A flat or floating main area around the chat, with quieter sidebars, header, tabs and Explorer: lighter rules, smaller type, a denser changed-files tree with indent guides and status letters, and a calmer Source view in the file pane: one info line with the file's language, no gutter rule, the cursor's line as a band, scrollbars on hover. Project icons get macOS's rounded squircle corners. Paseo's own colors, status dots and icons stay. Switch it under **Restyle Paseo's items → Window: Paseo / Flat / Floating** (desktop and web).
 - **Rich text styles.** Three or four looks each for quotes, tables, code blocks, inline code, headings, lists, callouts and rules.
 - **Diagrams.** Mermaid diagrams drawn by [Pele](https://pele.run) in the theme's colors, or by Paseo's mermaid with the same chart colors. Switch on the Rich text page, which previews both. A diagram left showing its source (Paseo's safety check rejects labels like `<id>`, or a render got stuck) has a redraw button that has Pele draw it as Paseo's own diagram, with zoom and full screen.
@@ -23,7 +23,7 @@ This is a personal fork of [Hieu Le’s Chat Polish](https://github.com/lthieu96
 - **Files, named.** Drop files on the composer or paste an image (desktop and web) and Paseo attaches them as usual, while their names land at the caret: `check [#1 login.png], then [results.csv]`. Images are numbered because Paseo sends them in order, without their names; removing one takes its references out and renumbers the rest. Sent prompts draw these as small chips with the image's thumbnail or the file's icon, and file paths in replies (`server/auth/login.ts:42`) become links with the file type's icon, then the folder and the lines; a click still opens the file. File icons are [Pierre](https://www.npmjs.com/package/@pierre/trees)'s, the set t3code uses. Dashboard switches: Name attached files, and File paths as links (Messages → Replies).
 - **Working indicator.** Paseo's dots, or a sparkle, spokes, dot ring, orb, matrix or snake loader.
 - **Icon sets.** Paseo's Lucide icons, or Untitled UI or Hugeicons ones across the app (desktop and web). Icons without a twin stay Lucide.
-- **English and Chinese.** The dashboard and every row, menu and message the plugin draws in the chat follow Paseo's own language (Settings → General → Language): Chinese for Simplified Chinese, English for every other language. The Chinese translation is community-maintained; strings without a translation show in English. Agent replies keep their own language.
+- **English, Chinese and Korean.** The dashboard, chat rows and menus follow Paseo's language setting under **Settings → General → Language**. Chinese and Korean translations are community-maintained. Other languages and untranslated strings use English. Agent replies keep their own language.
 - **Phones.** Turn off **Steps → Phones → Chat Polish rows** to leave the chat to Paseo on the iOS and Android apps and in windows under 720pt. Long chats open faster there; themes and fonts still apply.
 - **Extras.** Turn recaps, ⌥⌘↑/↓ to jump between your prompts, and Command Center (⌘K) toggles.
 
@@ -49,14 +49,14 @@ The Theme page previews code too. The Code tab draws the same rows the chat uses
 
 ## Install
 
-Requires Paseo 0.19.0 or later, with Node.js 20.9+ and npm available on the **daemon host**. For a remote host, install prerequisites there. Paseo prepares the locked dependencies and image thumbnail support automatically.
+Requires Paseo 0.20.0 or later, with Node.js 20.9+ and npm available on the **daemon host**. For Paseo 0.19.x, use [v0.20.3](https://github.com/abneil69/paseo-chat-polish/releases/tag/v0.20.3). For a remote host, install prerequisites there. Paseo prepares the locked dependencies and image thumbnail support automatically.
 
 ### Install this fork with an AI assistant
 
 Copy this prompt into an AI assistant with terminal access to your Paseo daemon host:
 
 ```text
-Install my Chat Polish fork on the Paseo daemon host. Check that Paseo 0.19.0 or later, Node.js 20.9 or later, and npm are available.
+Install my Chat Polish fork on the Paseo daemon host. Check that Paseo 0.20.0 or later, Node.js 20.9 or later, and npm are available.
 Check existing installations with `paseo plugin ls --json`. If paseo-chat-polish is already installed from a different source, ask before replacing it and preserve its settings.
 Install with `paseo plugin add git:abneil69/paseo-chat-polish`. If plugin support is off, tell me how to enable it in Settings → Plugins.
 Verify with `paseo plugin ls paseo-chat-polish --json` and report the installed source and whether the plugin is enabled and running.
